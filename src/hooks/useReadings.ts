@@ -105,12 +105,35 @@ export function useReadings() {
     fetchReadings()
   }, [user])
 
+  const deleteReading = async (readingId: string): Promise<{ success: boolean; error?: string }> => {
+    if (!user) return { success: false, error: 'Usuario no autenticado' };
+
+    try {
+      const { error } = await supabase
+        .from('readings')
+        .delete()
+        .eq('id', readingId)
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+
+      setReadings(prevReadings => prevReadings.filter(r => r.id !== readingId));
+      return { success: true };
+    } catch (err) {
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : 'Error al eliminar lectura',
+      };
+    }
+  };
+
   return {
     readings,
     loading,
     error,
     addReading,
     getStats,
-    refetch: fetchReadings
-  }
+    deleteReading,
+    refetch: fetchReadings,
+  };
 }

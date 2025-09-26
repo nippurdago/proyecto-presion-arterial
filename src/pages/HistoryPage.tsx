@@ -1,19 +1,30 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useReadings } from '../hooks/useReadings'
 import { getCategoryBadgeColor } from '../lib/bloodPressure'
 import { exportToPDF } from '../utils/pdfExport'
-import { Heart, ArrowLeft, Calendar, TrendingUp, Download } from 'lucide-react'
+import { Heart, ArrowLeft, Calendar, TrendingUp, Download, Trash2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { BloodPressureChart } from '../components/BloodPressureChart'
 
 export const HistoryPage: React.FC = () => {
   const { user } = useAuth()
-  const { readings, loading, getStats } = useReadings()
+  const { readings, loading, getStats, deleteReading } = useReadings()
+  const [showChart, setShowChart] = useState(false)
 
   const handleExportPDF = async () => {
     if (!user) return
     const stats = getStats()
     await exportToPDF(readings, stats, user.email)
+  }
+
+  const handleDelete = async (readingId: string) => {
+    if (window.confirm('¿Estás seguro de que quieres eliminar esta lectura?')) {
+      const { success, error } = await deleteReading(readingId)
+      if (!success) {
+        alert(error)
+      }
+    }
   }
 
   const formatDate = (dateString: string) => {
@@ -75,9 +86,12 @@ export const HistoryPage: React.FC = () => {
             </div>
             
             <div className="flex space-x-3">
-              <button className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                <TrendingUp className="h-4 w-4 mr-2" />
-                Ver Gráfico
+              <button 
+                onClick={() => setShowChart(!showChart)}
+                className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              >
+                {showChart ? <X className="h-4 w-4 mr-2" /> : <TrendingUp className="h-4 w-4 mr-2" />}
+                {showChart ? 'Ocultar Gráfico' : 'Ver Gráfico'}
               </button>
               <button 
                 onClick={handleExportPDF}
@@ -90,6 +104,13 @@ export const HistoryPage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {showChart && (
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
+            <h3 className="text-lg font-medium text-gray-900 mb-4">Tendencias de Presión Arterial (Últimos 30 días)</h3>
+            <BloodPressureChart readings={readings} />
+          </div>
+        )}
 
         {/* Readings List */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200">
@@ -149,6 +170,14 @@ export const HistoryPage: React.FC = () => {
                               "{reading.notes}"
                             </p>
                           )}
+                        </div>
+                        <div className="flex-shrink-0">
+                          <button 
+                            onClick={() => handleDelete(reading.id)}
+                            className="inline-flex items-center p-2 border border-transparent rounded-full shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
                         </div>
                       </div>
                     </div>
